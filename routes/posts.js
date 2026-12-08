@@ -228,3 +228,22 @@ router.get('/:id/comments', asyncHandler(async (req, res) => {
     .lean();
   res.json({ comments });
 }));
+
+router.post('/:id/comments', requireAuth, asyncHandler(async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ message: 'Invalid post ID.' });
+  const content = String(req.body.content || '').trim();
+  if (!content || content.length > 1000) return res.status(400).json({ message: 'Comment must contain 1–1,000 characters.' });
+  const post = await Post.findById(req.params.id);
+  if (!post) return res.status(404).json({ message: 'Post not found.' });
+  if (post.author.equals(req.user._id)) return res.status(400).json({ message: 'You cannot comment on your own post.' });
+
+  const comment = await Comment.create({ post: post._id, author: req.user._id, content });
+  await Post.updateOne({ _id: post._id }, { $inc: { commentCount: 1 } });
+  await applyXp(req.user._id, 2);
+  await changeStat(req.user._id, 'commentsWritten', 1);
+  await applyXp(post.author, 3);
+  const populated = await Comment.findById(comment._id).populate('author', 'username level theme').lean();
+  res.status(201).json({ comment: populated, message: 'Comment posted. You earned 2 XP.' });
+}));
+
+module.exports = router;

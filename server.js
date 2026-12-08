@@ -65,3 +65,13 @@ app.use('/api/admin', adminRoutes);
 const publicDirectory = path.join(__dirname, 'public');
 app.use(express.static(publicDirectory));
 app.get(/^\/(?!api(?:\/|$)).*/, (req, res) => res.sendFile(path.join(publicDirectory, 'index.html')));
+
+app.use((req, res) => res.status(404).json({ message: 'Route not found.' }));
+app.use((error, req, res, next) => {
+  console.error(error);
+  if (res.headersSent) return next(error);
+  if (error.code === 11000) return res.status(409).json({ message: 'That username or email is already in use.' });
+  if (error.name === 'ValidationError') return res.status(400).json({ message: 'Some submitted information is invalid.' });
+  if (error.name === 'CastError') return res.status(400).json({ message: 'Invalid identifier.' });
+  res.status(500).json({ message: 'Something went wrong on the server.' });
+});

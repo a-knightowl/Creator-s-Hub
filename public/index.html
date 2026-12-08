@@ -1,11 +1,31 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10131d">
+  <meta name="description" content="Create, share, and grow with a community of curious creators.">
+  <title>Creator's Hub — Make something matter</title>
+  <link rel="stylesheet" href="/css/styles.css">
+  <script src="/js/app.js" defer></script>
 </head>
-<body>
-    
-</body>
-</html>
+<body data-theme="slate">
+  <div id="auth-root" class="auth-root" hidden></div>
+
+  <div id="app-root" class="app-root" hidden>
+    <header class="topbar">
+      <a class="brand" href="#" data-nav="feed" aria-label="Creator's Hub home">
+        <span class="brand-mark">ch<span>.</span></span>
+        <span class="brand-name">creator's <b>hub</b></span>
+      </a>
+      <form id="search-form" class="top-search" role="search">
+        <span class="search-symbol">⌕</span>
+        <input id="global-search" type="search" placeholder="Search ideas, stories, tutorials..." autocomplete="off" aria-label="Search posts">
+        <kbd>↵</kbd>
+      </form>
+      <div class="topbar-actions">
+        <button class="icon-button" type="button" data-nav="leaderboard" title="Leaderboard" aria-label="Leaderboard">♜</button>
+        <button id="top-create-button" class="button button-primary button-small" type="button" data-create-post><span>＋</span> Create</button>
+        <button id="top-user-button" class="top-user" type="button" data-nav="profile" aria-label="Your profile"></button>
+      </div>
+    </header>

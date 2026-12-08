@@ -7,3 +7,11 @@ const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const connectDatabase = require('./config/db');
 const Achievement = require('./models/Achievement');
+
+const authRoutes = require('./routes/auth');
+const userRoutes = require('./routes/users');
+const postRoutes = require('./routes/posts');
+const bookmarkRoutes = require('./routes/bookmarks');
+const commentRoutes = require('./routes/comments');
+const achievementRoutes = require('./routes/achievements');
+const adminRoutes = require('./routes/admin');

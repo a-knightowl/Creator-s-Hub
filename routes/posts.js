@@ -91,3 +91,30 @@ router.post('/', requireAuth, asyncHandler(async (req, res) => {
   const populated = await Post.findById(post._id).populate('author', 'username level theme').lean();
   res.status(201).json({ post: toPostPayload(populated, req.user._id), message: 'Published! You earned 20 XP.' });
 }));
+
+router.patch('/:id', requireAuth, asyncHandler(async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ message: 'Invalid post ID.' });
+  const post = await Post.findById(req.params.id);
+  if (!post) return res.status(404).json({ message: 'Post not found.' });
+  if (!post.author.equals(req.user._id) && req.user.role !== 'admin') return res.status(403).json({ message: 'You can only edit your own posts.' });
+
+  const updates = {};
+  if (req.body.title !== undefined) {
+    updates.title = String(req.body.title).trim();
+    if (updates.title.length < 3 || updates.title.length > 120) return res.status(400).json({ message: 'Title must be between 3 and 120 characters.' });
+  }
+  if (req.body.content !== undefined) {
+    updates.content = String(req.body.content).trim();
+    if (updates.content.length < 20 || updates.content.length > 12000) return res.status(400).json({ message: 'Post content must be between 20 and 12,000 characters.' });
+  }
+  if (req.body.category !== undefined) {
+    updates.category = String(req.body.category);
+    if (!CATEGORIES.includes(updates.category)) return res.status(400).json({ message: 'Choose a valid category.' });
+  }
+  if (!Object.keys(updates).length) return res.status(400).json({ message: 'There are no post changes to save.' });
+
+  Object.assign(post, updates);
+  await post.save();
+  const populated = await Post.findById(post._id).populate('author', 'username level theme').lean();
+  res.json({ post: toPostPayload(populated, req.user._id), message: 'Your changes have been saved.' });
+}));

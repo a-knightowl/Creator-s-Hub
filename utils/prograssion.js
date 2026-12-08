@@ -54,3 +54,26 @@ function dailyPostLimit(level) {
 function availableThemes(level) {
   return THEME_UNLOCKS.filter((item) => level >= item.level);
 }
+
+async function applyXp(userId, amount) {
+  if (!Number.isFinite(amount)) throw new Error('XP adjustment must be a finite number.');
+  // A two-stage update pipeline keeps concurrent XP events from overwriting one another.
+  const levelExpression = {
+    $add: [1, {
+      $floor: {
+        $divide: [
+          { $subtract: [{ $sqrt: { $add: [1, { $divide: [{ $multiply: [8, '$xp'] }, 100] }] } }, 1] },
+          2
+        ]
+      }
+    }]
+  };
+  return User.findOneAndUpdate(
+    { _id: userId },
+    [
+      { $set: { xp: { $max: [0, { $add: [{ $ifNull: ['$xp', 0] }, amount] }] } } },
+      { $set: { level: levelExpression } }
+    ],
+    { new: true }
+  );
+}

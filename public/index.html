@@ -29,3 +29,82 @@
         <button id="top-user-button" class="top-user" type="button" data-nav="profile" aria-label="Your profile"></button>
       </div>
     </header>
+  <div class="app-layout">
+      <aside class="left-sidebar">
+        <div class="sidebar-section-label">WORKSPACE</div>
+        <nav class="primary-nav" aria-label="Main navigation">
+          <button class="nav-item active" data-nav="feed"><span class="nav-icon">⌂</span><span>Home feed</span></button>
+          <button class="nav-item" data-nav="explore"><span class="nav-icon">⌕</span><span>Explore</span></button>
+          <button class="nav-item" data-nav="bookmarks"><span class="nav-icon">▱</span><span>Bookmarks</span></button>
+          <button class="nav-item" data-nav="leaderboard"><span class="nav-icon">♜</span><span>Leaderboard</span><span class="nav-new">XP</span></button>
+        </nav>
+
+        <div class="sidebar-divider"></div>
+        <div class="sidebar-section-label">YOUR SPACE</div>
+        <nav class="primary-nav" aria-label="Your space">
+          <button class="nav-item" data-nav="profile"><span class="nav-icon">◉</span><span>My profile</span></button>
+          <button class="nav-item" data-nav="achievements"><span class="nav-icon">✧</span><span>Achievements</span></button>
+        </nav>
+
+        <button class="sidebar-create" type="button" data-create-post>
+          <span class="create-orb">＋</span>
+          <span><b>Share an idea</b><small>Publish something new</small></span>
+          <span class="create-arrow">↗</span>
+        </button>
+
+        <section id="journey-card" class="journey-card">
+          <div class="journey-heading"><span>YOUR JOURNEY</span><span class="journey-spark">✦</span></div>
+          <div id="sidebar-level" class="sidebar-level">Level 1</div>
+          <div class="xp-line"><span id="sidebar-xp-label">0 / 100 XP</span><span id="sidebar-xp-percent">0%</span></div>
+          <div class="progress-track"><span id="sidebar-xp-bar" style="width:0%"></span></div>
+          <p id="sidebar-next-level" class="muted-tiny">100 XP to your next level</p>
+          <div class="sidebar-stat-row"><span>Daily publishing limit</span><b id="sidebar-post-limit">3 posts</b></div>
+        </section>
+
+        <div class="sidebar-bottom">
+          <div class="community-note"><span class="community-dot"></span><span>Make. Share. Grow.</span></div>
+          <button class="nav-item signout-button" data-logout><span class="nav-icon">↪</span><span>Log out</span></button>
+        </div>
+      </aside>
+
+      <main id="main-view" class="main-view" tabindex="-1">
+        <div class="loading-state"><span class="spinner"></span> Loading your hub...</div>
+      </main>
+
+      <aside class="right-sidebar">
+        <section class="right-card welcome-card">
+          <div class="mini-eyebrow">THE CREATOR'S LOOP</div>
+          <h3>Good work deserves<br><em>to be seen.</em></h3>
+          <p>Share what you're learning, support other creators, and build your reputation one post at a time.</p>
+          <button class="text-link" data-nav="explore">Find your next read <span>↗</span></button>
+          <div class="welcome-decoration decoration-one"></div>
+          <div class="welcome-decoration decoration-two"></div>
+        </section>
+
+        <section class="right-card rewards-card">
+          <div class="right-card-heading"><span>XP REWARDS</span><span class="sparkle">✦</span></div>
+          <div class="reward-row"><span class="reward-icon reward-purple">✎</span><span>Publish a post</span><b>+20</b></div>
+          <div class="reward-row"><span class="reward-icon reward-pink">♥</span><span>Receive a like</span><b>+2</b></div>
+          <div class="reward-row"><span class="reward-icon reward-blue">↳</span><span>Receive a comment</span><b>+3</b></div>
+          <div class="reward-row"><span class="reward-icon reward-green">✦</span><span>Comment on a post</span><b>+2</b></div>
+          <div class="reward-row"><span class="reward-icon reward-orange">▱</span><span>Receive a bookmark</span><b>+3</b></div>
+          <div class="reward-row"><span class="reward-icon reward-gold">★</span><span>Get featured</span><b>+30</b></div>
+        </section>
+
+        <section class="right-card level-unlocks-card">
+          <div class="right-card-heading"><span>LEVEL UNLOCKS</span><span class="lock-mark">⌑</span></div>
+          <div class="unlock-row"><span class="unlock-level">LV. 2</span><span>Ocean profile theme</span></div>
+          <div class="unlock-row"><span class="unlock-level">LV. 3</span><span>Violet theme · 5 posts/day</span></div>
+          <div class="unlock-row"><span class="unlock-level">LV. 5</span><span>Amber theme · 10 posts/day</span></div>
+          <div class="unlock-row"><span class="unlock-level">LV. 10</span><span>Crimson profile theme</span></div>
+        </section>
+
+        <div class="right-footer"><span>Creator's Hub</span><span>Built for curious minds.</span></div>
+      </aside>
+    </div>
+  </div>
+
+  <div id="modal-root" class="modal-root" hidden></div>
+  <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="true"></div>
+</body>
+</html>

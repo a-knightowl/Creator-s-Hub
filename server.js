@@ -61,3 +61,7 @@ app.use('/api/bookmarks', bookmarkRoutes);
 app.use('/api/comments', commentRoutes);
 app.use('/api/achievements', achievementRoutes);
 app.use('/api/admin', adminRoutes);
+
+const publicDirectory = path.join(__dirname, 'public');
+app.use(express.static(publicDirectory));
+app.get(/^\/(?!api(?:\/|$)).*/, (req, res) => res.sendFile(path.join(publicDirectory, 'index.html')));

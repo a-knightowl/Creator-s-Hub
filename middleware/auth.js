@@ -29,3 +29,12 @@ async function requireAuth(req, res, next) {
     return res.status(401).json({ message: 'Your session has expired. Please log in again.' });
   }
 }
+
+function requireAdmin(req, res, next) {
+  if (!req.user || req.user.role !== 'admin') {
+    return res.status(403).json({ message: 'Administrator access is required.' });
+  }
+  next();
+}
+
+module.exports = { optionalAuth, requireAuth, requireAdmin };

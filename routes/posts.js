@@ -206,3 +206,16 @@ router.put('/:id/bookmark', requireAuth, asyncHandler(async (req, res) => {
     throw error;
   }
 }));
+
+router.delete('/:id/bookmark', requireAuth, asyncHandler(async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ message: 'Invalid post ID.' });
+  const post = await Post.findById(req.params.id);
+  if (!post) return res.status(404).json({ message: 'Post not found.' });
+  const bookmark = await Bookmark.findOneAndDelete({ user: req.user._id, post: post._id });
+  if (bookmark) {
+    await Post.updateOne({ _id: post._id, bookmarkCount: { $gt: 0 } }, { $inc: { bookmarkCount: -1 } });
+    await applyXp(post.author, -3);
+    await changeStat(post.author, 'bookmarksReceived', -1);
+  }
+  res.json({ bookmarked: false, message: 'Removed from bookmarks.' });
+}));

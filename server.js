@@ -83,3 +83,25 @@ const starterAchievements = [
   { key: 'community_contributor', title: 'Community Contributor', description: 'Take part in the conversations that make this community.', icon: '✎', requirement: 'Write 50 comments' },
   { key: 'featured_creator', title: 'Featured Creator', description: 'Have one of your posts selected by the Hub team.', icon: '★', requirement: 'Have a post featured' }
 ];
+
+async function start() {
+  if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32 || process.env.JWT_SECRET.toLowerCase().includes('replace_this')) {
+    throw new Error('JWT_SECRET must be set in .env and contain at least 32 characters.');
+  }
+  await connectDatabase();
+  for (const achievement of starterAchievements) {
+    await Achievement.updateOne({ key: achievement.key }, { $setOnInsert: achievement }, { upsert: true });
+  }
+  const port = Number(process.env.PORT) || 3000;
+  app.listen(port, () => console.log(`Creator's Hub is running at http://localhost:${port}`));
+}
+
+start().catch((error) => {
+  console.error('Unable to start Creator\'s Hub:', error.message);
+  process.exit(1);
+});
+
+process.on('SIGINT', async () => {
+  await mongoose.disconnect();
+  process.exit(0);
+});

@@ -172,3 +172,37 @@ router.put('/:id/like', requireAuth, asyncHandler(async (req, res) => {
   const updated = await Post.findById(post._id).select('likeCount').lean();
   res.json({ liked: true, likeCount: updated.likeCount, message: result.modifiedCount ? 'Like added.' : 'You already liked this post.' });
 }));
+
+router.delete('/:id/like', requireAuth, asyncHandler(async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ message: 'Invalid post ID.' });
+  const post = await Post.findById(req.params.id);
+  if (!post) return res.status(404).json({ message: 'Post not found.' });
+  const result = await Post.updateOne(
+    { _id: post._id, likes: req.user._id },
+    { $pull: { likes: req.user._id }, $inc: { likeCount: -1 } }
+  );
+  if (result.modifiedCount) {
+    await applyXp(post.author, -2);
+    await changeStat(post.author, 'likesReceived', -1);
+  }
+  const updated = await Post.findById(post._id).select('likeCount').lean();
+  res.json({ liked: false, likeCount: Math.max(0, updated?.likeCount || 0) });
+}));
+
+router.put('/:id/bookmark', requireAuth, asyncHandler(async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ message: 'Invalid post ID.' });
+  const post = await Post.findById(req.params.id);
+  if (!post) return res.status(404).json({ message: 'Post not found.' });
+  if (post.author.equals(req.user._id)) return res.status(400).json({ message: 'You cannot bookmark your own post.' });
+
+  try {
+    await Bookmark.create({ user: req.user._id, post: post._id });
+    await Post.updateOne({ _id: post._id }, { $inc: { bookmarkCount: 1 } });
+    await applyXp(post.author, 3);
+    await changeStat(post.author, 'bookmarksReceived', 1);
+    return res.json({ bookmarked: true, message: 'Saved to your bookmarks.' });
+  } catch (error) {
+    if (error.code === 11000) return res.json({ bookmarked: true, message: 'This post is already bookmarked.' });
+    throw error;
+  }
+}));

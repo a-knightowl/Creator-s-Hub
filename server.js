@@ -52,3 +52,12 @@ const authLimiter = rateLimit({
   legacyHeaders: false,
   message: { message: 'Too many authentication attempts. Try again later.' }
 });
+
+app.use('/api', apiLimiter);
+app.use('/api/auth', authLimiter, authRoutes);
+app.use('/api/users', userRoutes);
+app.use('/api/posts', postRoutes);
+app.use('/api/bookmarks', bookmarkRoutes);
+app.use('/api/comments', commentRoutes);
+app.use('/api/achievements', achievementRoutes);
+app.use('/api/admin', adminRoutes);

@@ -37,3 +37,18 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 button:disabled { opacity: .55; cursor: not-allowed; }
 a { color: inherit; text-decoration: none; }
 [hidden] { display: none !important; }
+
+.button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid transparent; border-radius: 9px; padding: 11px 16px; cursor: pointer; font-weight: 700; transition: .18s ease; }
+.button-primary { color: #171326; background: var(--accent); box-shadow: 0 7px 20px rgba(var(--accent-rgb), .16); }
+.button-primary:hover { transform: translateY(-1px); background: #c1b5ff; box-shadow: 0 10px 24px rgba(var(--accent-rgb), .23); }
+.button-secondary { color: var(--text-soft); border-color: var(--border-strong); background: rgba(255,255,255,.025); }
+.button-secondary:hover { border-color: rgba(var(--accent-rgb),.48); background: var(--accent-light); color: var(--text); }
+.button-danger { color: #f2a3ad; border-color: rgba(239,143,154,.22); background: rgba(239,143,154,.08); }
+.button-danger:hover { background: rgba(239,143,154,.16); }
+.button-small { padding: 9px 13px; font-size: 12px; }
+.button-wide { width: 100%; }
+.text-button { border: 0; padding: 0; background: transparent; color: var(--accent); cursor: pointer; font-weight: 700; }
+.icon-button { display: inline-grid; place-items: center; width: 38px; height: 38px; border: 1px solid var(--border); border-radius: 11px; color: var(--muted); background: rgba(255,255,255,.025); cursor: pointer; font-size: 18px; }
+.icon-button:hover { color: var(--text); border-color: var(--border-strong); background: var(--panel-2); }
+.muted { color: var(--muted); }
+.muted-tiny { color: var(--muted-2); font-size: 10px; }

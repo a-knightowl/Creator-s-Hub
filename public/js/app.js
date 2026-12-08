@@ -130,5 +130,36 @@
       </div>`;
   }
 
+  async function boot() {
+    try {
+      const payload = await api('/api/auth/me');
+      state.user = payload.user;
+      authRoot.hidden = true;
+      appRoot.hidden = false;
+      updateShell();
+      await renderPage();
+    } catch (_) {
+      state.user = null;
+      showAuth('login');
+    }
+  }
+
+  async function refreshMe() {
+    const payload = await api('/api/auth/me');
+    state.user = payload.user;
+    updateShell();
+  }
+
+  async function renderPage() {
+    if (!state.user) return showAuth();
+    updateShell();
+    if (state.page === 'feed' || state.page === 'explore') return renderFeed();
+    if (state.page === 'bookmarks') return renderBookmarks();
+    if (state.page === 'leaderboard') return renderLeaderboard();
+    if (state.page === 'profile') return renderProfile(state.profileUsername || state.user.username);
+    if (state.page === 'achievements') return renderAchievementPage();
+    return renderFeed();
+  }
+
   
 })();

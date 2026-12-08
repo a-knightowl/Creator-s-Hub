@@ -530,5 +530,124 @@
     }
   }
 
-  
+  async function handleSubmit(event) {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement)) return;
+    event.preventDefault();
+
+    if (form.id === 'auth-form') {
+      const data = Object.fromEntries(new FormData(form).entries());
+      const mode = state.authMode;
+      const errorBox = document.getElementById('auth-error');
+      errorBox.textContent = '';
+      const submit = form.querySelector('button[type="submit"]');
+      submit.disabled = true;
+      try {
+        const payload = await api(`/api/auth/${mode === 'register' ? 'register' : 'login'}`, { method: 'POST', body: data });
+        state.user = payload.user;
+        state.page = 'feed';
+        state.search = '';
+        state.category = 'All';
+        authRoot.hidden = true;
+        appRoot.hidden = false;
+        updateShell();
+        await renderPage();
+        toast(mode === 'register' ? 'Welcome to Creator’s Hub. Your journey starts now.' : 'Welcome back.');
+      } catch (error) {
+        errorBox.textContent = error.message;
+      } finally {
+        submit.disabled = false;
+      }
+      return;
+    }
+
+    if (form.id === 'post-form') {
+      const data = Object.fromEntries(new FormData(form).entries());
+      const postId = form.dataset.postId;
+      const errorBox = document.getElementById('post-error');
+      errorBox.textContent = '';
+      const submit = form.querySelector('button[type="submit"]');
+      submit.disabled = true;
+      try {
+        const payload = await api(postId ? `/api/posts/${postId}` : '/api/posts', { method: postId ? 'PATCH' : 'POST', body: data });
+        closeModal();
+        await refreshMe();
+        await renderPage();
+        toast(payload.message || (postId ? 'Post updated.' : 'Published. You earned 20 XP.'));
+      } catch (error) {
+        errorBox.textContent = error.message;
+      } finally {
+        submit.disabled = false;
+      }
+      return;
+    }
+
+    if (form.id === 'profile-form') {
+      const data = Object.fromEntries(new FormData(form).entries());
+      const errorBox = document.getElementById('profile-error');
+      errorBox.textContent = '';
+      const submit = form.querySelector('button[type="submit"]');
+      submit.disabled = true;
+      try {
+        const payload = await api('/api/users/me', { method: 'PATCH', body: data });
+        state.user = payload.user;
+        closeModal();
+        updateShell();
+        await renderProfile(state.user.username);
+        toast('Profile updated.');
+      } catch (error) {
+        errorBox.textContent = error.message;
+      } finally {
+        submit.disabled = false;
+      }
+      return;
+    }
+
+    if (form.id === 'comment-form') {
+      const data = Object.fromEntries(new FormData(form).entries());
+      const postId = state.currentPostId;
+      const submit = form.querySelector('button[type="submit"]');
+      submit.disabled = true;
+      try {
+        const payload = await api(`/api/posts/${postId}/comments`, { method: 'POST', body: data });
+        await refreshMe();
+        await openPost(postId);
+        toast(payload.message || 'Comment posted.');
+      } catch (error) { toast(error.message, 'error'); }
+      finally { submit.disabled = false; }
+      return;
+    }
+  }
+
+  document.addEventListener('click', (event) => {
+    handleClick(event).catch((error) => toast(error.message, 'error'));
+  });
+  document.addEventListener('submit', (event) => {
+    handleSubmit(event).catch((error) => toast(error.message, 'error'));
+  });
+  document.addEventListener('change', async (event) => {
+    if (event.target.id === 'feed-sort') {
+      state.sort = event.target.value;
+      await renderFeed();
+    }
+  });
+
+  document.getElementById('search-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    state.search = document.getElementById('global-search').value.trim();
+    state.page = 'feed';
+    state.profileUsername = null;
+    state.category = 'All';
+    state.sort = 'latest';
+    await renderPage();
+  });
+
+  modalRoot.addEventListener('click', (event) => {
+    if (event.target === modalRoot) closeModal();
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !modalRoot.hidden) closeModal();
+  });
+
+  boot();
 })();

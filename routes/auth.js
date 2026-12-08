@@ -20,3 +20,24 @@ function issueSession(res, user) {
   const token = jwt.sign({ sub: String(user._id) }, process.env.JWT_SECRET, { expiresIn: '7d' });
   res.cookie(COOKIE_NAME, token, COOKIE_OPTIONS);
 }
+
+router.post('/register', asyncHandler(async (req, res) => {
+  const username = String(req.body.username || '').trim().toLowerCase();
+  const email = String(req.body.email || '').trim().toLowerCase();
+  const password = String(req.body.password || '');
+
+  if (!/^[a-z0-9_]{3,20}$/.test(username)) {
+    return res.status(400).json({ message: 'Username must be 3–20 characters and contain only letters, numbers, or underscores.' });
+  }
+  if (!/^\S+@\S+\.\S+$/.test(email) || email.length > 254) {
+    return res.status(400).json({ message: 'Enter a valid email address.' });
+  }
+  if (password.length < 8 || password.length > 72) {
+    return res.status(400).json({ message: 'Password must be between 8 and 72 characters.' });
+  }
+
+  const passwordHash = await bcrypt.hash(password, 12);
+  const user = await User.create({ username, email, password: passwordHash });
+  issueSession(res, user);
+  res.status(201).json({ user: publicUser(user) });
+}));

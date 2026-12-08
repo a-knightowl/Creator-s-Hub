@@ -51,3 +51,20 @@ router.get('/', optionalAuth, asyncHandler(async (req, res) => {
   }
   res.json({ posts: posts.map((post) => toPostPayload(post, req.user?._id, bookmarkedIds)) });
 }));
+
+router.get('/:id', optionalAuth, asyncHandler(async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ message: 'Invalid post ID.' });
+  const post = await Post.findById(req.params.id).populate('author', 'username level theme bio').lean();
+  if (!post) return res.status(404).json({ message: 'Post not found.' });
+
+  const comments = await Comment.find({ post: post._id })
+    .sort({ createdAt: 1 })
+    .populate('author', 'username level theme')
+    .lean();
+  let bookmarked = false;
+  if (req.user) bookmarked = Boolean(await Bookmark.exists({ user: req.user._id, post: post._id }));
+  res.json({
+    post: { ...toPostPayload(post, req.user?._id), bookmarkedByMe: bookmarked },
+    comments
+  });
+}));

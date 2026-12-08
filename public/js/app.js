@@ -314,5 +314,32 @@
     `;
   }
 
-  
+  async function renderAchievementPage() {
+    showLoading('Checking your milestones...');
+    const payload = await api('/api/achievements');
+    const achievements = payload.achievements || [];
+    const unlocked = new Set(state.user.achievements || []);
+    mainView.innerHTML = `
+      <div class="page-heading"><div><div class="heading-kicker">SMALL WINS ADD UP</div><h1>Achievements<span style="color:var(--accent)">.</span></h1><p>Milestones earned by creating, contributing, and getting noticed.</p></div></div>
+      ${xpCard(state.user)}
+      <div class="achievement-page-grid">${achievements.map((item) => achievementCard(item, unlocked.has(item.key))).join('')}</div>
+    `;
+  }
+
+  function showModal(content, wide = false) {
+    modalRoot.hidden = false;
+    modalRoot.innerHTML = `<section class="modal-panel${wide ? ' modal-wide' : ''}" role="dialog" aria-modal="true">${content}</section>`;
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeModal() {
+    modalRoot.hidden = true;
+    modalRoot.innerHTML = '';
+    document.body.style.overflow = '';
+    state.currentPostId = null;
+  }
+
+  function modalHeader(title) {
+    return `<div class="modal-header"><h2>${esc(title)}</h2><button class="modal-close" type="button" data-close-modal aria-label="Close">×</button></div>`;
+  }
 })();

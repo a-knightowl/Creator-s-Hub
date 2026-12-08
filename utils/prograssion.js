@@ -28,3 +28,19 @@ function levelForXp(xp) {
   while (safeXp >= xpForLevel(level + 1)) level += 1;
   return level;
 }
+
+function progressForUser(user) {
+  const level = levelForXp(user.xp);
+  const currentFloor = xpForLevel(level);
+  const nextFloor = xpForLevel(level + 1);
+  const intoLevel = Math.max(0, user.xp - currentFloor);
+  const needed = nextFloor - currentFloor;
+  return {
+    level,
+    currentXp: user.xp,
+    xpIntoLevel: intoLevel,
+    xpNeeded: needed,
+    xpToNextLevel: Math.max(0, nextFloor - user.xp),
+    progressPercent: Math.min(100, Math.round((intoLevel / needed) * 100))
+  };
+}

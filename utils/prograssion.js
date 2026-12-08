@@ -77,3 +77,17 @@ async function applyXp(userId, amount) {
     { new: true }
   );
 }
+
+async function changeStat(userId, statName, amount) {
+  const allowed = ['postsPublished', 'likesReceived', 'commentsWritten', 'bookmarksReceived', 'featuredPosts'];
+  if (!allowed.includes(statName)) throw new Error('Invalid progression statistic.');
+  if (!Number.isFinite(amount)) throw new Error('Statistic adjustment must be a finite number.');
+
+  const user = await User.findOneAndUpdate(
+    { _id: userId },
+    [{ $set: { [`stats.${statName}`]: { $max: [0, { $add: [{ $ifNull: [`$stats.${statName}`, 0] }, amount] }] } } }],
+    { new: true }
+  );
+  if (user) await checkAchievements(userId);
+  return user;
+}

@@ -15,3 +15,6 @@ const bookmarkRoutes = require('./routes/bookmarks');
 const commentRoutes = require('./routes/comments');
 const achievementRoutes = require('./routes/achievements');
 const adminRoutes = require('./routes/admin');
+
+const app = express();
+if (process.env.NODE_ENV === 'production') app.set('trust proxy', 1);

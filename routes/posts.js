@@ -154,3 +154,21 @@ router.delete('/:id', requireAuth, asyncHandler(async (req, res) => {
   ]);
   res.json({ message: 'Post deleted.' });
 }));
+
+router.put('/:id/like', requireAuth, asyncHandler(async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ message: 'Invalid post ID.' });
+  const post = await Post.findById(req.params.id);
+  if (!post) return res.status(404).json({ message: 'Post not found.' });
+  if (post.author.equals(req.user._id)) return res.status(400).json({ message: 'You cannot like your own post.' });
+
+  const result = await Post.updateOne(
+    { _id: post._id, likes: { $ne: req.user._id } },
+    { $addToSet: { likes: req.user._id }, $inc: { likeCount: 1 } }
+  );
+  if (result.modifiedCount) {
+    await applyXp(post.author, 2);
+    await changeStat(post.author, 'likesReceived', 1);
+  }
+  const updated = await Post.findById(post._id).select('likeCount').lean();
+  res.json({ liked: true, likeCount: updated.likeCount, message: result.modifiedCount ? 'Like added.' : 'You already liked this post.' });
+}));

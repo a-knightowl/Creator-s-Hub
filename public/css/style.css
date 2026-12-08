@@ -52,3 +52,19 @@ a { color: inherit; text-decoration: none; }
 .icon-button:hover { color: var(--text); border-color: var(--border-strong); background: var(--panel-2); }
 .muted { color: var(--muted); }
 .muted-tiny { color: var(--muted-2); font-size: 10px; }
+
+.app-root { min-height: 100vh; }
+.topbar { position: sticky; z-index: 30; top: 0; display: flex; align-items: center; height: 68px; padding: 0 30px; border-bottom: 1px solid var(--border); background: rgba(15,18,28,.91); backdrop-filter: blur(18px); }
+.brand { display: flex; align-items: center; gap: 11px; width: 250px; flex: 0 0 250px; }
+.brand-mark { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 11px; color: #171326; background: var(--accent); font-family: 'Manrope', sans-serif; font-size: 15px; font-weight: 800; letter-spacing: -1px; box-shadow: 0 5px 16px rgba(var(--accent-rgb), .2); }
+.brand-mark span { color: #fff; }
+.brand-name { color: #e1e3ee; font-family: 'Manrope', sans-serif; font-size: 15px; letter-spacing: -.5px; }
+.brand-name b { color: var(--accent); font-weight: 800; }
+.top-search { position: relative; display: flex; align-items: center; gap: 11px; width: min(490px, 42vw); height: 38px; padding: 0 11px; border: 1px solid var(--border); border-radius: 9px; background: rgba(255,255,255,.027); }
+.top-search:focus-within { border-color: rgba(var(--accent-rgb),.58); background: var(--panel); }
+.search-symbol { color: var(--muted); font-size: 22px; transform: rotate(-20deg); }
+.top-search input { width: 100%; border: 0; outline: 0; color: var(--text); background: transparent; font-size: 12px; }
+.top-search input::placeholder { color: #6e768d; }
+.top-search kbd { color: var(--muted-2); font-family: 'DM Mono', monospace; font-size: 10px; }
+.topbar-actions { display: flex; align-items: center; gap: 12px; margin-left: auto; }
+.top-user { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; overflow: hidden; border: 1px solid rgba(var(--accent-rgb),.35); border-radius: 50%; color: #171326; background: var(--accent); cursor: pointer; font-weight: 800; font-size: 11px; }

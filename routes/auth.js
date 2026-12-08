@@ -41,3 +41,16 @@ router.post('/register', asyncHandler(async (req, res) => {
   issueSession(res, user);
   res.status(201).json({ user: publicUser(user) });
 }));
+
+router.post('/login', asyncHandler(async (req, res) => {
+  const email = String(req.body.email || '').trim().toLowerCase();
+  const password = String(req.body.password || '');
+  const user = await User.findOne({ email }).select('+password');
+
+  if (!user || !(await bcrypt.compare(password, user.password))) {
+    return res.status(401).json({ message: 'Incorrect email or password.' });
+  }
+
+  issueSession(res, user);
+  res.json({ user: publicUser(user) });
+}));

@@ -54,3 +54,19 @@ router.post('/login', asyncHandler(async (req, res) => {
   issueSession(res, user);
   res.json({ user: publicUser(user) });
 }));
+
+router.post('/logout', (req, res) => {
+  res.clearCookie(COOKIE_NAME, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    path: '/'
+  });
+  res.json({ message: 'You have been logged out.' });
+});
+
+router.get('/me', requireAuth, (req, res) => {
+  res.json({ user: publicUser(req.user) });
+});
+
+module.exports = router;

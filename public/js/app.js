@@ -62,5 +62,39 @@
     return payload;
   }
 
+  function toast(message, type = 'success') {
+    const element = document.createElement('div');
+    element.className = `toast${type === 'error' ? ' error' : ''}`;
+    element.textContent = message;
+    toastRegion.appendChild(element);
+    window.setTimeout(() => element.remove(), 3300);
+  }
+
+  function showLoading(message = 'Loading...') {
+    mainView.innerHTML = `<div class="loading-state"><span class="spinner"></span>${esc(message)}</div>`;
+  }
+
+  function applyTheme(theme) {
+    document.body.dataset.theme = THEME_COLORS[theme] ? theme : 'slate';
+  }
+
+  function updateShell() {
+    if (!state.user) return;
+    applyTheme(state.user.theme);
+    document.getElementById('top-user-button').textContent = initials(state.user.username);
+    document.getElementById('sidebar-level').textContent = `Level ${state.user.level}`;
+    document.getElementById('sidebar-xp-label').textContent = `${numberLabel(state.user.progression.xpIntoLevel)} / ${numberLabel(state.user.progression.xpNeeded)} XP`;
+    document.getElementById('sidebar-xp-percent').textContent = `${state.user.progression.progressPercent}%`;
+    document.getElementById('sidebar-xp-bar').style.width = `${state.user.progression.progressPercent}%`;
+    document.getElementById('sidebar-next-level').textContent = state.user.progression.xpToNextLevel === 0
+      ? 'Next level unlocked' : `${numberLabel(state.user.progression.xpToNextLevel)} XP to your next level`;
+    document.getElementById('sidebar-post-limit').textContent = `${state.user.dailyPostLimit} posts`;
+    document.querySelectorAll('[data-nav]').forEach((button) => {
+      const page = button.dataset.nav;
+      button.classList.toggle('active', page === state.page && (page !== 'profile' || !state.profileUsername || state.profileUsername === state.user.username));
+    });
+    document.getElementById('global-search').value = state.search;
+  }
+
   
 })();

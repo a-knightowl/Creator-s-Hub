@@ -96,5 +96,39 @@
     document.getElementById('global-search').value = state.search;
   }
 
+  function showAuth(mode = 'login') {
+    state.authMode = mode;
+    appRoot.hidden = true;
+    authRoot.hidden = false;
+    const isRegister = mode === 'register';
+    authRoot.innerHTML = `
+      <div class="auth-layout">
+        <section class="auth-copy">
+          <a class="brand" href="#"><span class="brand-mark">ch<span>.</span></span><span class="brand-name">creator's <b>hub</b></span></a>
+          <div class="auth-eyebrow">A HOME FOR WHAT YOU CREATE</div>
+          <h1>Ideas grow<br>when they're <span>shared.</span></h1>
+          <p>A community for stories, tutorials, experiments, and the people who make them. Publish your work, support other creators, and level up as you go.</p>
+          <div class="auth-feature-list">
+            <div class="auth-feature"><span class="auth-feature-icon">✎</span><span>Publish your own work and build a body of ideas.</span></div>
+            <div class="auth-feature"><span class="auth-feature-icon">✦</span><span>Earn XP, unlock badges, and customize your profile.</span></div>
+            <div class="auth-feature"><span class="auth-feature-icon">♜</span><span>Find creators and climb the community leaderboard.</span></div>
+          </div>
+        </section>
+        <section class="auth-card">
+          <h2>${isRegister ? 'Create your account' : 'Welcome back'}</h2>
+          <p>${isRegister ? 'Start sharing what you have been working on.' : 'Pick up where your next great idea begins.'}</p>
+          <form id="auth-form" class="form-grid" novalidate>
+            ${isRegister ? `<div class="form-field"><label for="auth-username">Username</label><input id="auth-username" name="username" required minlength="3" maxlength="20" autocomplete="username" placeholder="e.g. pixelmaker"><small>3–20 characters. Letters, numbers, and underscores only.</small></div>` : ''}
+            <div class="form-field"><label for="auth-email">Email address</label><input id="auth-email" name="email" type="email" required maxlength="254" autocomplete="email" placeholder="you@example.com"></div>
+            <div class="form-field"><label for="auth-password">Password</label><input id="auth-password" name="password" type="password" required minlength="8" maxlength="72" autocomplete="${isRegister ? 'new-password' : 'current-password'}" placeholder="${isRegister ? 'At least 8 characters' : 'Your password'}"></div>
+            <div class="form-error" id="auth-error"></div>
+            <button class="button button-primary button-wide" type="submit">${isRegister ? 'Create account' : 'Log in'} <span>↗</span></button>
+          </form>
+          <div class="auth-switch-line">${isRegister ? 'Already part of the Hub?' : 'New to Creator’s Hub?'} <button class="text-button" type="button" data-auth-switch="${isRegister ? 'login' : 'register'}">${isRegister ? 'Log in' : 'Create an account'}</button></div>
+          <div class="auth-legal">By continuing, you agree to use the Hub respectfully and share content you have the right to publish.</div>
+        </section>
+      </div>`;
+  }
+
   
 })();

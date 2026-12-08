@@ -415,5 +415,120 @@
       </div>`);
   }
 
+  async function handleClick(event) {
+    const target = event.target.closest('button, a');
+    if (!target) return;
+
+    if (target.dataset.authSwitch) {
+      showAuth(target.dataset.authSwitch);
+      return;
+    }
+    if (target.dataset.nav) {
+      event.preventDefault();
+      navigate(target.dataset.nav);
+      return;
+    }
+    if (target.dataset.profile) {
+      navigate('profile', target.dataset.profile);
+      closeModal();
+      return;
+    }
+    if (target.hasAttribute('data-create-post')) {
+      await openPostEditor();
+      return;
+    }
+    if (target.hasAttribute('data-close-modal')) {
+      closeModal();
+      return;
+    }
+    if (target.dataset.openPost) {
+      await openPost(target.dataset.openPost);
+      return;
+    }
+    if (target.dataset.like) {
+      const postId = target.dataset.like;
+      const liked = target.dataset.liked === 'true';
+      try {
+        const result = await api(`/api/posts/${postId}/like`, { method: liked ? 'DELETE' : 'PUT' });
+        toast(liked ? 'Like removed.' : result.message || 'You liked this post.');
+        if (state.currentPostId === postId) await openPost(postId); else await renderPage();
+      } catch (error) { toast(error.message, 'error'); }
+      return;
+    }
+    if (target.dataset.bookmark) {
+      const postId = target.dataset.bookmark;
+      const bookmarked = target.dataset.bookmarked === 'true';
+      try {
+        const result = await api(`/api/posts/${postId}/bookmark`, { method: bookmarked ? 'DELETE' : 'PUT' });
+        toast(result.message || (bookmarked ? 'Bookmark removed.' : 'Saved.'));
+        if (state.currentPostId === postId) await openPost(postId); else await renderPage();
+      } catch (error) { toast(error.message, 'error'); }
+      return;
+    }
+    if (target.dataset.editPost) {
+      await openPostEditor(target.dataset.editPost);
+      return;
+    }
+    if (target.dataset.deletePost) {
+      const postId = target.dataset.deletePost;
+      if (!window.confirm('Delete this post? Its likes, bookmarks, comments, and the XP tied to those interactions will also be removed.')) return;
+      try {
+        await api(`/api/posts/${postId}`, { method: 'DELETE' });
+        closeModal();
+        await refreshMe();
+        await renderPage();
+        toast('Post deleted. Related interaction XP was reversed.');
+      } catch (error) { toast(error.message, 'error'); }
+      return;
+    }
+    if (target.dataset.featurePost) {
+      const postId = target.dataset.featurePost;
+      const featured = target.dataset.featured === 'true';
+      try {
+        const result = await api(`/api/admin/posts/${postId}/feature`, { method: 'POST', body: { featured: !featured } });
+        await refreshMe();
+        if (state.currentPostId === postId) await openPost(postId); else await renderPage();
+        toast(result.message + (!featured ? ' The creator receives 30 XP the first time a post is featured.' : ''));
+      } catch (error) { toast(error.message, 'error'); }
+      return;
+    }
+    if (target.dataset.deleteComment) {
+      const commentId = target.dataset.deleteComment;
+      const postId = target.dataset.postId;
+      try {
+        await api(`/api/comments/${commentId}`, { method: 'DELETE' });
+        toast('Comment deleted. Related XP was reversed.');
+        await refreshMe();
+        await openPost(postId);
+      } catch (error) { toast(error.message, 'error'); }
+      return;
+    }
+    if (target.hasAttribute('data-edit-profile')) {
+      openProfileEditor();
+      return;
+    }
+    if (target.dataset.themeChoice) {
+      try {
+        const payload = await api('/api/users/me', { method: 'PATCH', body: { theme: target.dataset.themeChoice } });
+        state.user = payload.user;
+        updateShell();
+        await renderProfile(state.user.username);
+        toast('Profile theme updated.');
+      } catch (error) { toast(error.message, 'error'); }
+      return;
+    }
+    if (target.dataset.category) {
+      state.category = target.dataset.category;
+      await renderFeed();
+      return;
+    }
+    if (target.hasAttribute('data-logout')) {
+      try { await api('/api/auth/logout', { method: 'POST' }); } catch (_) { /* local sign-out still proceeds */ }
+      state.user = null;
+      closeModal();
+      showAuth('login');
+    }
+  }
+
   
 })();

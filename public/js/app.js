@@ -161,5 +161,58 @@
     return renderFeed();
   }
 
+  function navigate(page, username = null) {
+    state.page = page;
+    state.profileUsername = page === 'profile' ? (username || state.user.username) : null;
+    if (page === 'explore') state.sort = 'popular';
+    if (page === 'feed') state.sort = 'latest';
+    state.category = 'All';
+    state.search = page === 'feed' || page === 'explore' ? state.search : '';
+    renderPage().catch((error) => toast(error.message, 'error'));
+    if (window.innerWidth < 820) window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function emptyState(title, description, action = '') {
+    return `<div class="empty-state"><div class="empty-symbol">✧</div><h3>${esc(title)}</h3><p>${esc(description)}</p>${action}</div>`;
+  }
+
+  function postCard(post) {
+    const author = post.author || {};
+    const username = author.username || 'unknown_creator';
+    const ownPost = state.user && String(author._id || author.id || '') === state.user.id;
+    const adminFeature = state.user?.role === 'admin'
+      ? `<button class="admin-feature" data-feature-post="${esc(post._id)}" data-featured="${post.isFeatured ? 'true' : 'false'}">${post.isFeatured ? 'Unfeature' : 'Feature'}</button>` : '';
+    return `
+      <article class="post-card" data-card-id="${esc(post._id)}">
+        <div class="post-topline">
+          <div class="author-line">
+            <span class="avatar">${esc(initials(username))}</span>
+            <span class="author-meta"><button class="author-name" data-profile="${esc(username)}">@${esc(username)}</button><span class="author-level">LV ${esc(author.level || 1)}</span></span>
+          </div>
+          <span class="post-date">${esc(dateLabel(post.createdAt))}</span>
+        </div>
+        <div class="post-badges" style="margin-top:10px">
+          <span class="category-pill">${esc(post.category)}</span>
+          ${post.isFeatured ? '<span class="featured-pill">★ Featured</span>' : ''}
+        </div>
+        <button class="post-title" data-open-post="${esc(post._id)}">${esc(post.title)}</button>
+        <p class="post-excerpt">${esc(post.content)}</p>
+        <div class="post-actions">
+          <button class="post-action${post.likedByMe ? ' liked' : ''}" data-like="${esc(post._id)}" data-liked="${post.likedByMe ? 'true' : 'false'}" ${ownPost ? 'disabled title="You cannot like your own post"' : ''}><span class="action-icon">${post.likedByMe ? '♥' : '♡'}</span>${numberLabel(post.likeCount)}</button>
+          <button class="post-action" data-open-post="${esc(post._id)}"><span class="action-icon">↳</span>${numberLabel(post.commentCount)}</button>
+          <button class="post-action${post.bookmarkedByMe ? ' bookmarked' : ''}" data-bookmark="${esc(post._id)}" data-bookmarked="${post.bookmarkedByMe ? 'true' : 'false'}" ${ownPost ? 'disabled title="You cannot bookmark your own post"' : ''}><span class="action-icon">${post.bookmarkedByMe ? '▣' : '▱'}</span>${numberLabel(post.bookmarkCount)}</button>
+          ${adminFeature}
+          <button class="post-action post-action-open" data-open-post="${esc(post._id)}">Read discussion ↗</button>
+        </div>
+      </article>`;
+  }
+
+  function feedHeading() {
+    if (state.page === 'explore') {
+      return `<div class="page-heading"><div><div class="heading-kicker">FIND YOUR NEXT INSPIRATION</div><h1>Explore the Hub</h1><p>Discover work, perspectives, and ideas from the community.</p></div><button class="button button-primary button-small" data-create-post>＋ Create post</button></div>`;
+    }
+    return `<div class="page-heading"><div><div class="heading-kicker">YOUR CREATIVE CORNER</div><h1>Home feed<span style="color:var(--accent)">.</span></h1><p>Fresh thoughts from people making things worth sharing.</p></div><button class="button button-primary button-small" data-create-post>＋ Create post</button></div>`;
+  }
+
   
 })();

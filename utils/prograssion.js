@@ -44,3 +44,13 @@ function progressForUser(user) {
     progressPercent: Math.min(100, Math.round((intoLevel / needed) * 100))
   };
 }
+
+function dailyPostLimit(level) {
+  if (level >= 5) return 10;
+  if (level >= 3) return 5;
+  return 3;
+}
+
+function availableThemes(level) {
+  return THEME_UNLOCKS.filter((item) => level >= item.level);
+}

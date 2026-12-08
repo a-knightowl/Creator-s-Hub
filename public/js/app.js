@@ -342,4 +342,78 @@
   function modalHeader(title) {
     return `<div class="modal-header"><h2>${esc(title)}</h2><button class="modal-close" type="button" data-close-modal aria-label="Close">×</button></div>`;
   }
+
+  async function openPost(postId) {
+    state.currentPostId = postId;
+    showModal(`${modalHeader('Post & discussion')}<div class="modal-body"><div class="loading-state"><span class="spinner"></span>Loading post...</div></div>`, true);
+    try {
+      const payload = await api(`/api/posts/${encodeURIComponent(postId)}`);
+      if (state.currentPostId !== postId) return;
+      const post = payload.post;
+      const author = post.author || {};
+      const ownPost = String(author._id || '') === state.user.id;
+      const canManage = ownPost || state.user.role === 'admin';
+      const comments = payload.comments || [];
+      const commentMarkup = comments.map((comment) => {
+        const canDelete = String(comment.author?._id || '') === state.user.id || ownPost || state.user.role === 'admin';
+        return `<div class="comment-item"><span class="avatar">${esc(initials(comment.author?.username))}</span><div class="comment-content"><div class="comment-head"><button class="author-name" data-profile="${esc(comment.author?.username || '')}">@${esc(comment.author?.username || 'creator')}</button><small>LV ${esc(comment.author?.level || 1)} · ${esc(dateLabel(comment.createdAt))}</small>${canDelete ? `<button class="comment-delete" data-delete-comment="${esc(comment._id)}" data-post-id="${esc(post._id)}">Delete</button>` : ''}</div><p class="comment-text">${esc(comment.content)}</p></div></div>`;
+      }).join('');
+      modalRoot.innerHTML = `
+        <section class="modal-panel modal-wide" role="dialog" aria-modal="true">
+          ${modalHeader('Post & discussion')}
+          <div class="modal-body">
+            <div class="post-detail-top"><div class="author-line"><span class="avatar">${esc(initials(author.username))}</span><span class="author-meta"><button class="author-name" data-profile="${esc(author.username || '')}">@${esc(author.username || 'creator')}</button><span class="author-level">LV ${esc(author.level || 1)}</span></span></div><span class="post-date">${esc(dateLabel(post.createdAt))}</span></div>
+            <div class="post-badges" style="margin-top:13px"><span class="category-pill">${esc(post.category)}</span>${post.isFeatured ? '<span class="featured-pill">★ Featured</span>' : ''}</div>
+            <h1 class="post-detail-title">${esc(post.title)}</h1>
+            <div class="post-detail-content">${esc(post.content)}</div>
+            <div class="post-detail-actions">
+              <button class="post-action${post.likedByMe ? ' liked' : ''}" data-like="${esc(post._id)}" data-liked="${post.likedByMe ? 'true' : 'false'}" ${ownPost ? 'disabled' : ''}><span class="action-icon">${post.likedByMe ? '♥' : '♡'}</span>${numberLabel(post.likeCount)} likes</button>
+              <span class="post-action"><span class="action-icon">↳</span>${numberLabel(post.commentCount)} comments</span>
+              <button class="post-action${post.bookmarkedByMe ? ' bookmarked' : ''}" data-bookmark="${esc(post._id)}" data-bookmarked="${post.bookmarkedByMe ? 'true' : 'false'}" ${ownPost ? 'disabled' : ''}><span class="action-icon">${post.bookmarkedByMe ? '▣' : '▱'}</span>${numberLabel(post.bookmarkCount)} saves</button>
+              ${canManage ? `<button class="post-action" data-edit-post="${esc(post._id)}">Edit post</button><button class="post-action" data-delete-post="${esc(post._id)}" style="color:#df8d9b">Delete</button>` : ''}
+              ${state.user.role === 'admin' ? `<button class="post-action" data-feature-post="${esc(post._id)}" data-featured="${post.isFeatured ? 'true' : 'false'}" style="color:var(--gold)">${post.isFeatured ? 'Remove feature' : 'Feature post'}</button>` : ''}
+            </div>
+            <h3 class="comments-heading">Discussion (${comments.length})</h3>
+            <div class="comment-list">${commentMarkup || '<p class="muted" style="font-size:10px">No comments yet. Start a thoughtful conversation.</p>'}</div>
+            ${!ownPost ? `<form id="comment-form" class="comment-form"><textarea name="content" required maxlength="1000" placeholder="Write a comment..." aria-label="Write a comment"></textarea><button class="button button-primary button-small" type="submit">Comment · +2 XP</button></form>` : '<p class="muted-tiny" style="margin-top:14px">You cannot comment on your own post.</p>'}
+          </div>
+        </section>`;
+    } catch (error) {
+      if (state.currentPostId === postId) modalRoot.innerHTML = `${modalHeader('Post unavailable')}<div class="modal-body">${emptyState('Could not open this post', error.message)}</div>`;
+    }
+  }
+
+  async function openPostEditor(postId = null) {
+    let post = null;
+    if (postId) {
+      try { post = (await api(`/api/posts/${encodeURIComponent(postId)}`)).post; }
+      catch (error) { toast(error.message, 'error'); return; }
+    }
+    showModal(`
+      ${modalHeader(post ? 'Edit your post' : 'Create something new')}
+      <div class="modal-body">
+        <form id="post-form" class="form-grid">
+          <div class="form-field"><label for="post-title">Title</label><input id="post-title" name="title" required minlength="3" maxlength="120" value="${esc(post?.title || '')}" placeholder="Give your idea a clear title"></div>
+          <div class="form-field"><label for="post-category">Category</label><select id="post-category" name="category" required>${['Articles','Stories','Tutorials','Ideas'].map((category) => `<option value="${category}" ${post?.category === category ? 'selected' : ''}>${category}</option>`).join('')}</select></div>
+          <div class="form-field"><label for="post-content">Your content</label><textarea id="post-content" name="content" required minlength="20" maxlength="12000" placeholder="Start writing. Share something useful, interesting, or worth thinking about...">${esc(post?.content || '')}</textarea><small>20–12,000 characters. Keep it original and respectful.</small></div>
+          <div class="form-footer"><div id="post-error" class="form-error"></div><button class="button button-primary button-small" type="submit">${post ? 'Save changes' : 'Publish · +20 XP'} ↗</button></div>
+        </form>
+      </div>`, true);
+    const form = document.getElementById('post-form');
+    form.dataset.postId = postId || '';
+  }
+
+  function openProfileEditor() {
+    showModal(`
+      ${modalHeader('Edit your profile')}
+      <div class="modal-body">
+        <form id="profile-form" class="form-grid">
+          <div class="form-field"><label for="profile-username">Username</label><input id="profile-username" name="username" required minlength="3" maxlength="20" pattern="[a-zA-Z0-9_]+" value="${esc(state.user.username)}"><small>3–20 characters. Letters, numbers, and underscores only. Changing your username changes your profile URL.</small></div>
+          <div class="form-field"><label for="profile-bio">Bio</label><textarea id="profile-bio" name="bio" maxlength="180" style="min-height:105px" placeholder="What do you create?">${esc(state.user.bio || '')}</textarea><small>Up to 180 characters.</small></div>
+          <div class="form-footer"><div id="profile-error" class="form-error"></div><button class="button button-primary button-small" type="submit">Save profile</button></div>
+        </form>
+      </div>`);
+  }
+
+  
 })();

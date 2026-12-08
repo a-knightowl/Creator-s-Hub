@@ -15,3 +15,8 @@ const COOKIE_OPTIONS = {
   path: '/',
   maxAge: 7 * 24 * 60 * 60 * 1000
 };
+
+function issueSession(res, user) {
+  const token = jwt.sign({ sub: String(user._id) }, process.env.JWT_SECRET, { expiresIn: '7d' });
+  res.cookie(COOKIE_NAME, token, COOKIE_OPTIONS);
+}

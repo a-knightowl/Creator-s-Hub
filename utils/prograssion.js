@@ -91,3 +91,24 @@ async function changeStat(userId, statName, amount) {
   if (user) await checkAchievements(userId);
   return user;
 }
+
+async function checkAchievements(userId) {
+  const user = await User.findById(userId).select('stats achievements');
+  if (!user) return [];
+
+  const unlocked = [];
+  for (const rule of ACHIEVEMENT_RULES) {
+    if (!user.achievements.includes(rule.key) && rule.test(user.stats)) {
+      const result = await User.updateOne(
+        { _id: userId, achievements: { $ne: rule.key } },
+        { $addToSet: { achievements: rule.key } }
+      );
+      if (result.modifiedCount) unlocked.push(rule.key);
+    }
+  }
+
+  if (unlocked.length) {
+    return Achievement.find({ key: { $in: unlocked } }).lean();
+  }
+  return [];
+}

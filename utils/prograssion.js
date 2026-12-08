@@ -112,3 +112,34 @@ async function checkAchievements(userId) {
   }
   return [];
 }
+
+function publicUser(user) {
+  if (!user) return null;
+  return {
+    id: String(user._id),
+    username: user.username,
+    bio: user.bio,
+    role: user.role,
+    xp: user.xp,
+    level: user.level,
+    theme: user.theme,
+    achievements: user.achievements,
+    stats: user.stats,
+    createdAt: user.createdAt,
+    progression: progressForUser(user),
+    dailyPostLimit: dailyPostLimit(user.level),
+    unlockedThemes: availableThemes(user.level)
+  };
+}
+
+module.exports = {
+  xpForLevel,
+  levelForXp,
+  progressForUser,
+  dailyPostLimit,
+  availableThemes,
+  applyXp,
+  changeStat,
+  checkAchievements,
+  publicUser
+};

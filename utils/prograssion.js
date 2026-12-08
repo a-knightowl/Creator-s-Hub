@@ -16,3 +16,15 @@ const THEME_UNLOCKS = [
   { theme: 'amber', label: 'Amber', level: 5 },
   { theme: 'crimson', label: 'Crimson', level: 10 }
 ];
+
+function xpForLevel(level) {
+  const safeLevel = Math.max(1, Number(level) || 1);
+  return 100 * (safeLevel - 1) * safeLevel / 2;
+}
+
+function levelForXp(xp) {
+  const safeXp = Math.max(0, Number(xp) || 0);
+  let level = 1;
+  while (safeXp >= xpForLevel(level + 1)) level += 1;
+  return level;
+}

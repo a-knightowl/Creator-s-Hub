@@ -118,3 +118,39 @@ router.patch('/:id', requireAuth, asyncHandler(async (req, res) => {
   const populated = await Post.findById(post._id).populate('author', 'username level theme').lean();
   res.json({ post: toPostPayload(populated, req.user._id), message: 'Your changes have been saved.' });
 }));
+
+router.delete('/:id', requireAuth, asyncHandler(async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ message: 'Invalid post ID.' });
+  const post = await Post.findById(req.params.id);
+  if (!post) return res.status(404).json({ message: 'Post not found.' });
+  if (!post.author.equals(req.user._id) && req.user.role !== 'admin') return res.status(403).json({ message: 'You can only delete your own posts.' });
+
+  const comments = await Comment.find({ post: post._id }).lean();
+  const bookmarkCount = await Bookmark.countDocuments({ post: post._id });
+  const likeCount = post.likes.length;
+
+  // Reverse the XP and live contribution counters attached to this post.
+  const ownerXpToReverse = 20 + (likeCount * 2) + (bookmarkCount * 3) + (comments.length * 3) + (post.featuredRewardedAt ? 30 : 0);
+  await applyXp(post.author, -ownerXpToReverse);
+  await changeStat(post.author, 'postsPublished', -1);
+  if (likeCount) await changeStat(post.author, 'likesReceived', -likeCount);
+  if (bookmarkCount) await changeStat(post.author, 'bookmarksReceived', -bookmarkCount);
+  if (post.featuredRewardedAt) await changeStat(post.author, 'featuredPosts', -1);
+
+  const commentsByAuthor = new Map();
+  for (const comment of comments) {
+    const key = String(comment.author);
+    commentsByAuthor.set(key, (commentsByAuthor.get(key) || 0) + 1);
+  }
+  for (const [commenterId, count] of commentsByAuthor.entries()) {
+    await applyXp(commenterId, -2 * count);
+    await changeStat(commenterId, 'commentsWritten', -count);
+  }
+
+  await Promise.all([
+    Comment.deleteMany({ post: post._id }),
+    Bookmark.deleteMany({ post: post._id }),
+    Post.deleteOne({ _id: post._id })
+  ]);
+  res.json({ message: 'Post deleted.' });
+}));

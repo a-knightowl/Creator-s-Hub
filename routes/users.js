@@ -43,3 +43,30 @@ router.patch('/me', requireAuth, asyncHandler(async (req, res) => {
   const user = await User.findByIdAndUpdate(req.user._id, { $set: updates }, { new: true, runValidators: true });
   res.json({ user: publicUser(user) });
 }));
+
+router.get('/:username', optionalAuth, asyncHandler(async (req, res) => {
+  const username = String(req.params.username).toLowerCase();
+  const user = await User.findOne({ username }).select('-email').lean();
+  if (!user) return res.status(404).json({ message: 'Creator not found.' });
+
+  const achievementDocs = await Achievement.find({ key: { $in: user.achievements || [] } }).lean();
+  const posts = await Post.find({ author: user._id }).sort({ createdAt: -1 }).limit(30).lean();
+  let bookmarkedIds = [];
+  if (req.user && posts.length) {
+    const bookmarks = await Bookmark.find({ user: req.user._id, post: { $in: posts.map((post) => post._id) } }).select('post').lean();
+    bookmarkedIds = bookmarks.map((item) => String(item.post));
+  }
+  res.json({
+    user: publicUser(user),
+    achievements: achievementDocs,
+    posts: posts.map((post) => ({
+      ...post,
+      likedByMe: Boolean(req.user && post.likes.some((id) => String(id) === String(req.user._id))),
+      bookmarkedByMe: bookmarkedIds.includes(String(post._id)),
+      likes: undefined,
+      author: { _id: user._id, username: user.username, level: user.level, theme: user.theme }
+    }))
+  });
+}));
+
+module.exports = router;

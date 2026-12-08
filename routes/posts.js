@@ -219,3 +219,12 @@ router.delete('/:id/bookmark', requireAuth, asyncHandler(async (req, res) => {
   }
   res.json({ bookmarked: false, message: 'Removed from bookmarks.' });
 }));
+
+router.get('/:id/comments', asyncHandler(async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ message: 'Invalid post ID.' });
+  const comments = await Comment.find({ post: req.params.id })
+    .sort({ createdAt: 1 })
+    .populate('author', 'username level theme')
+    .lean();
+  res.json({ comments });
+}));

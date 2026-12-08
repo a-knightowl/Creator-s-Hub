@@ -68,3 +68,26 @@ router.get('/:id', optionalAuth, asyncHandler(async (req, res) => {
     comments
   });
 }));
+
+router.post('/', requireAuth, asyncHandler(async (req, res) => {
+  const title = String(req.body.title || '').trim();
+  const content = String(req.body.content || '').trim();
+  const category = String(req.body.category || '');
+  if (title.length < 3 || title.length > 120) return res.status(400).json({ message: 'Title must be between 3 and 120 characters.' });
+  if (content.length < 20 || content.length > 12000) return res.status(400).json({ message: 'Post content must be between 20 and 12,000 characters.' });
+  if (!CATEGORIES.includes(category)) return res.status(400).json({ message: 'Choose a valid category.' });
+
+  const startOfDay = new Date();
+  startOfDay.setUTCHours(0, 0, 0, 0);
+  const postsToday = await Post.countDocuments({ author: req.user._id, createdAt: { $gte: startOfDay } });
+  const limit = dailyPostLimit(req.user.level);
+  if (postsToday >= limit) {
+    return res.status(429).json({ message: `Your current level allows ${limit} posts per day. Reach a higher level to unlock a larger publishing limit.` });
+  }
+
+  const post = await Post.create({ title, content, category, author: req.user._id });
+  await applyXp(req.user._id, 20);
+  await changeStat(req.user._id, 'postsPublished', 1);
+  const populated = await Post.findById(post._id).populate('author', 'username level theme').lean();
+  res.status(201).json({ post: toPostPayload(populated, req.user._id), message: 'Published! You earned 20 XP.' });
+}));

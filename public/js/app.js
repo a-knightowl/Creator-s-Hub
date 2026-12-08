@@ -214,5 +214,63 @@
     return `<div class="page-heading"><div><div class="heading-kicker">YOUR CREATIVE CORNER</div><h1>Home feed<span style="color:var(--accent)">.</span></h1><p>Fresh thoughts from people making things worth sharing.</p></div><button class="button button-primary button-small" data-create-post>＋ Create post</button></div>`;
   }
 
+    async function renderFeed() {
+    showLoading('Gathering the latest creations...');
+    const params = new URLSearchParams();
+    if (state.search) params.set('search', state.search);
+    if (state.category !== 'All') params.set('category', state.category);
+    params.set('sort', state.sort);
+    const payload = await api(`/api/posts?${params.toString()}`);
+    const posts = payload.posts || [];
+    const featured = state.page === 'feed' && state.sort === 'latest' && state.category === 'All' && !state.search
+      ? posts.filter((post) => post.isFeatured) : [];
+    const featuredIds = new Set(featured.map((post) => String(post._id)));
+    const regular = posts.filter((post) => !featuredIds.has(String(post._id)));
+    const categories = ['All', 'Articles', 'Stories', 'Tutorials', 'Ideas'];
+
+    mainView.innerHTML = `
+      ${feedHeading()}
+      <div class="feed-toolbar">
+        ${categories.map((category) => `<button class="filter-chip${state.category === category ? ' active' : ''}" data-category="${esc(category)}">${esc(category)}</button>`).join('')}
+        <select id="feed-sort" class="sort-select" aria-label="Sort posts"><option value="latest" ${state.sort === 'latest' ? 'selected' : ''}>Latest</option><option value="popular" ${state.sort === 'popular' ? 'selected' : ''}>Popular</option><option value="featured" ${state.sort === 'featured' ? 'selected' : ''}>Featured first</option></select>
+      </div>
+      ${state.search ? `<div class="feed-label">SEARCH RESULTS FOR “${esc(state.search)}”</div>` : ''}
+      ${featured.length ? `<div class="feed-label"><span class="label-star">★</span> SELECTED BY THE HUB</div><div class="post-list">${featured.map(postCard).join('')}</div>` : ''}
+      ${featured.length && regular.length ? '<div class="feed-label">MORE FROM THE COMMUNITY</div>' : ''}
+      <div class="post-list">${regular.map(postCard).join('')}</div>
+      ${!posts.length ? emptyState(state.search ? 'No matches found' : 'The feed is waiting for its first spark', state.search ? 'Try a different search term or change the category filter.' : 'Be the first to publish something. Share an idea, a tutorial, or a story with the community.', '<button class="button button-primary button-small" data-create-post>Publish your first post</button>') : ''}
+    `;
+  }
+
+  async function renderBookmarks() {
+    showLoading('Opening your saved posts...');
+    const payload = await api('/api/bookmarks');
+    const posts = payload.posts || [];
+    mainView.innerHTML = `
+      <div class="page-heading"><div><div class="heading-kicker">KEEP THE GOOD ONES CLOSE</div><h1>Bookmarks<span style="color:var(--accent)">.</span></h1><p>Posts you saved to come back to later.</p></div></div>
+      <div class="post-list">${posts.map(postCard).join('')}</div>
+      ${!posts.length ? emptyState('Nothing saved yet', 'Bookmark posts you want to revisit. They will be waiting here when you need them.', '<button class="button button-secondary button-small" data-nav="explore">Explore posts</button>') : ''}
+    `;
+  }
+
+  async function renderLeaderboard() {
+    showLoading('Loading the leaderboard...');
+    const payload = await api('/api/users/leaderboard');
+    const users = payload.users || [];
+    mainView.innerHTML = `
+      <section class="leaderboard-hero"><div class="heading-kicker">CONSISTENCY BUILDS REPUTATION</div><h1>The Creator Rankings</h1><p>Top contributors, ranked by the XP they have earned across the Hub.</p></section>
+      <div class="leaderboard-list">
+        ${users.map((user, index) => `
+          <div class="leaderboard-row">
+            <div class="rank-number${index < 3 ? ' top-rank' : ''}">${index === 0 ? '♛' : String(index + 1).padStart(2, '0')}</div>
+            <div class="leader-user"><span class="avatar">${esc(initials(user.username))}</span><span><b><button class="author-name" data-profile="${esc(user.username)}">@${esc(user.username)}</button>${user.id === state.user.id ? ' <span style="color:var(--accent)">(you)</span>' : ''}</b><small>${numberLabel(user.stats?.postsPublished)} posts · ${numberLabel(user.stats?.likesReceived)} likes received</small></span></div>
+            <span class="leader-level">LV ${esc(user.level)}</span>
+            <span class="leader-xp">${numberLabel(user.xp)} XP</span>
+          </div>`).join('')}
+      </div>
+      ${!users.length ? emptyState('No rankings yet', 'Publish and engage to become one of the first creators on the board.') : ''}
+    `;
+  }
+
   
 })();

@@ -272,5 +272,47 @@
     `;
   }
 
+  function xpCard(user) {
+    const progress = user.progression;
+    return `<div class="profile-progress-card"><div><div class="profile-progress-title">Level ${esc(user.level)} · ${numberLabel(user.xp)} total XP</div><div class="profile-progress-sub">${progress.xpToNextLevel ? `${numberLabel(progress.xpToNextLevel)} XP until Level ${user.level + 1}` : 'Next level unlocked'}</div></div><div class="profile-progress-xp">${progress.progressPercent}%</div><div class="progress-track"><span style="width:${progress.progressPercent}%"></span></div></div>`;
+  }
+
+  function achievementCard(achievement, unlocked) {
+    return `<div class="achievement-card${unlocked ? '' : ' locked'}"><span class="achievement-icon">${esc(achievement.icon || '✦')}</span><span><b>${esc(achievement.title)}</b><small>${esc(unlocked ? achievement.description : achievement.requirement)}</small></span></div>`;
+  }
+
+  async function renderProfile(username) {
+    showLoading('Opening creator profile...');
+    const payload = await api(`/api/users/${encodeURIComponent(username)}`);
+    const user = payload.user;
+    const posts = payload.posts || [];
+    const allAchievements = await api('/api/achievements');
+    const achievements = allAchievements.achievements || [];
+    const unlocked = new Set(user.achievements || []);
+    const ownProfile = user.id === state.user.id;
+    const themeCards = (user.unlockedThemes || []).map((item) => `
+      <button class="theme-option${user.theme === item.theme ? ' selected' : ''}" data-theme-choice="${esc(item.theme)}"><span class="theme-dot" style="--theme-color:${THEME_COLORS[item.theme]}"></span>${esc(item.label)}${user.theme === item.theme ? ' ✓' : ''}</button>`).join('');
+
+    mainView.innerHTML = `
+      <div class="page-heading"><div><div class="heading-kicker">A CREATOR IN THE COMMUNITY</div><h1>${ownProfile ? 'Your profile' : 'Creator profile'}<span style="color:var(--accent)">.</span></h1></div></div>
+      <section class="profile-hero">
+        <div class="profile-main">
+          <div class="profile-avatar">${esc(initials(user.username))}</div>
+          <div><h2 class="profile-name">${esc(user.username)}</h2><div class="profile-handle">@${esc(user.username)} · Level ${esc(user.level)}${user.role === 'admin' ? ' · Hub admin' : ''}</div></div>
+          ${ownProfile ? `<div class="profile-actions"><button class="button button-secondary button-small" data-edit-profile>Edit profile</button><button class="button button-primary button-small" data-create-post>＋ Publish</button></div>` : ''}
+        </div>
+        <p class="profile-bio">${esc(user.bio || (ownProfile ? 'Add a short bio so people know what you create.' : 'This creator has not written a bio yet.'))}</p>
+        <div class="profile-meta-row"><span><b>${numberLabel(user.stats.postsPublished)}</b> posts</span><span><b>${numberLabel(user.stats.likesReceived)}</b> likes received</span><span><b>${numberLabel(user.stats.commentsWritten)}</b> comments written</span><span><b>${numberLabel(user.stats.bookmarksReceived)}</b> bookmarks received</span><span><b>${numberLabel(user.stats.featuredPosts)}</b> featured</span></div>
+      </section>
+      ${xpCard(user)}
+      <div class="profile-section-heading"><h2>Achievements & badges</h2><button class="text-button" data-nav="achievements">View all ↗</button></div>
+      <div class="achievement-grid">${achievements.map((achievement) => achievementCard(achievement, unlocked.has(achievement.key))).join('')}</div>
+      ${ownProfile ? `<div class="profile-section-heading"><h2>Profile customization</h2><span>UNLOCK MORE AS YOU LEVEL UP</span></div><div class="theme-picker">${themeCards}${['ocean','violet','amber','crimson'].filter((theme) => !(user.unlockedThemes || []).some((item) => item.theme === theme)).map((theme) => `<button class="theme-option" disabled><span class="theme-dot" style="--theme-color:${THEME_COLORS[theme]}"></span>Level ${({ocean:2,violet:3,amber:5,crimson:10})[theme]} · Locked</button>`).join('')}</div><p class="muted-tiny">Profile themes unlock at Levels 2, 3, 5, and 10. Higher levels also increase your daily publishing limit.</p>` : ''}
+      <div class="profile-section-heading"><h2>${ownProfile ? 'Your published work' : `${esc(user.username)}’s published work`}</h2><span>${posts.length} RECENT POSTS</span></div>
+      <div class="post-list">${posts.map(postCard).join('')}</div>
+      ${!posts.length ? emptyState('No posts published yet', ownProfile ? 'Your first post is the start of your creator journey.' : 'This creator has not shared anything yet.', ownProfile ? '<button class="button button-primary button-small" data-create-post>Publish a post</button>' : '') : ''}
+    `;
+  }
+
   
 })();
